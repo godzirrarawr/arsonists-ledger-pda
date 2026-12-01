@@ -15,11 +15,11 @@ Otherwise open that link, copy everything and paste it in. Reload the arson page
 
 **Tampermonkey / Violentmonkey:** open the link above and install. Updates come from this repo.
 
-## Diagnostic banner (this version)
+## Diagnostic banner
 
-A bar at the bottom of the screen shows that the script is running, whether it sees the
-arson cards and recognises their scenarios, and any errors. Tap it to hide it until the tab closes.
-A later version will drop it once PDA support is confirmed.
+For debugging in PDA, set `DIAG = True` in `build.py` and rebuild. A bar at the bottom of the
+screen then shows whether the script is running, whether it sees and recognises the arson
+cards, and any errors. It's off in the published build.
 
 ## What's different from the original
 

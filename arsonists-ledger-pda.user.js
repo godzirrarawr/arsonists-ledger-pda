@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Torn Arsonist's Ledger (PDA)
 // @namespace   https://greasyfork.org/en/users/942572-yukio-mizsima
-// @version     1.2.19-pda2
+// @version     1.2.19-pda3
 // @description Arson profit-per-nerve calculator and scenario guide for Torn's Crimes page. TornPDA-compatible build of Yukio's script.
 // @icon        https://www.google.com/s2/favicons?sz=64&domain=torn.com
 // @author      Yukio [906148]; TornPDA build by godzirrarawr
@@ -23,80 +23,11 @@
 // script's own fallback) and web requests go through PDA_httpGet/PDA_httpPost. Elsewhere
 // (Tampermonkey etc.) the real GM_* functions are passed straight through.
 // ======================================================================================
-// one shared banner even if PDA injects the script twice
-var __ledgerDiag = window.__ledgerDiag || (window.__ledgerDiag = (function () {
-  var VERSION = "1.2.19-pda2";
-  var errors = [];
-  var info = { scans: 0, arson: false, cards: 0, named: 0, matched: 0, scenarios: 0 };
-  var bar = null, hidden = false;
-  try { hidden = sessionStorage.getItem("pyroLedger.pda.diagHidden") === "1"; } catch (e) {}
-  function isPDA() {
-    return typeof PDA_httpGet === "function" || !!window.flutter_inappwebview;
-  }
-  function render() {
-    if (hidden) return;
-    if (!bar) {
-      if (!document.body) return;
-      bar = document.createElement("div");
-      bar.id = "pyro-pda-diag";
-      bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:2147483647;" +
-        "background:#222;color:#ddd;font:12px/1.35 monospace;padding:6px 8px;" +
-        "border-top:2px solid #c9f;white-space:pre-wrap;word-break:break-word;max-height:40vh;overflow:auto;";
-      bar.title = "Tap to hide until this tab is closed";
-      bar.addEventListener("click", function () {
-        hidden = true;
-        try { sessionStorage.setItem("pyroLedger.pda.diagHidden", "1"); } catch (e) {}
-        bar.remove();
-      });
-      document.body.appendChild(bar);
-    }
-    var lines = [
-      "Arsonist's Ledger " + VERSION + " running | PDA: " + (isPDA() ? "yes" : "no") +
-        " | PDA http: " + (typeof PDA_httpGet === "function" ? "yes" : "no"),
-      "arson page: " + (info.arson ? "yes" : "no") + " | cards: " + info.cards +
-        " | named: " + info.named + " | matched: " + info.matched +
-        " | scenarios known: " + info.scenarios,
-    ];
-    errors.slice(-3).forEach(function (e) { lines.push("ERROR: " + e); });
-    lines.push("(tap to hide)");
-    // only touch the DOM when something changed: every change here wakes the script's own
-    // MutationObserver, which rescans and calls render() again
-    var text = lines.join("\n");
-    if (bar.textContent !== text) bar.textContent = text;
-    var color = errors.length ? "rgb(255, 102, 102)" : "rgb(51, 204, 153)";
-    if (bar.style.borderTopColor !== color) bar.style.borderTopColor = color;
-  }
-  function error(where, e) {
-    var msg = where + ": " + (e && (e.stack || e.message) ? String(e.message || e) : String(e));
-    if (e && e.stack) msg += " @ " + String(e.stack).split("\n").slice(0, 2).join(" | ");
-    errors.push(msg.slice(0, 400));
-    render();
-  }
-  function scan(arson, getRoot, SEL, index) {
-    try {
-      info.scans++;
-      info.arson = arson;
-      info.scenarios = index ? index.size : 0;
-      info.cards = info.named = info.matched = 0;
-      if (arson) {
-        getRoot().querySelectorAll(SEL.CARD).forEach(function (section) {
-          info.cards++;
-          var el = section.querySelector('[class*="scenario___"]');
-          var name = el && el.textContent ? el.textContent.trim() : "";
-          if (name) {
-            info.named++;
-            if (index && index.has(name.toLowerCase())) info.matched++;
-          }
-        });
-      }
-      render();
-    } catch (e) { error("diag", e); }
-  }
-  window.addEventListener("error", function (ev) { error("page error", ev.error || ev.message); });
-  window.addEventListener("unhandledrejection", function (ev) { error("promise", ev.reason); });
-  if (document.body) render(); else document.addEventListener("DOMContentLoaded", render, { once: true });
-  return { scan: scan, error: error, render: render };
-})());
+var __ledgerDiag = {
+  scan: function () {},
+  render: function () {},
+  error: function (where, e) { console.error("[Arsonist's Ledger PDA]", where, e); }
+};
 
 var __ledgerShims = (function () {
   var realGet = typeof GM_getValue === "function" ? GM_getValue : undefined;
@@ -7535,7 +7466,6 @@ ${toggleRowCss(BAND_COLOR.excellent)}
     return !!document.querySelector(SEL.ROOT);
   }
   function scanPage() {
-    __ledgerDiag.scan(isArsonPage(), getRoot, SEL, scenarioIndex); /* PDA build */
     if (!isArsonPage()) return;
     const prices = effectivePrices();
     getRoot().querySelectorAll(SEL.CARD).forEach((section) => {

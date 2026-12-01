@@ -12,7 +12,8 @@ import pathlib
 import re
 import sys
 
-PDA_REV = 2  # bump for every change to this build
+PDA_REV = 3  # bump for every change to this build
+DIAG = False  # True adds the on-screen diagnostic banner (for debugging in PDA)
 RAW = "https://raw.githubusercontent.com/godzirrarawr/arsonists-ledger-pda/main/arsonists-ledger-pda.user.js"
 
 src = pathlib.Path(sys.argv[1]).read_text()
@@ -62,7 +63,8 @@ body = sub(body,
       section.dataset.pyroScanned = rawName;
 ''')
 # 3. report what the scan found to the diagnostic banner
-body = sub(body, '''  function scanPage() {
+if DIAG:
+  body = sub(body, '''  function scanPage() {
     if (!isArsonPage()) return;
 ''', '''  function scanPage() {
     __ledgerDiag.scan(isArsonPage(), getRoot, SEL, scenarioIndex); /* PDA build */
@@ -196,6 +198,17 @@ suffix = '''
 }
 }
 '''
+
+if not DIAG:
+    # swap the banner for a stub that only logs errors to the console
+    a = prefix.index("// one shared banner")
+    b = prefix.index("})());\n", a) + len("})());\n")
+    prefix = prefix[:a] + (
+        "var __ledgerDiag = {\n"
+        "  scan: function () {},\n"
+        "  render: function () {},\n"
+        "  error: function (where, e) { console.error(\"[Arsonist's Ledger PDA]\", where, e); }\n"
+        "};\n") + prefix[b:]
 
 out = pathlib.Path(__file__).with_name("arsonists-ledger-pda.user.js")
 out.write_text(head + prefix + body + suffix)
