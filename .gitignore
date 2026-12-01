@@ -1,0 +1,4 @@
+*.bak*
+*.orig
+*.old
+__pycache__/
